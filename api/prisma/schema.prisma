@@ -1,0 +1,120 @@
+// Modelo de datos de Primera Pinta (fase 2).
+// El índice parcial de RN-01 y el CHECK de fechas van a mano en la primera migración.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Rol {
+  SOLICITANTE
+  ROPERO
+}
+
+enum TipoPrenda {
+  CORBATA
+  CAMISA
+  BLAZER
+  CHAQUETA
+  CHALECO
+  PANTALON
+  FALDA
+  VESTIDO
+  ZAPATOS
+}
+
+enum EstadoPrenda {
+  POR_REVISAR
+  DISPONIBLE
+  APARTADA
+  PRESTADA
+  EN_LAVANDERIA
+  RETIRADA
+}
+
+enum EstadoPrestamo {
+  APARTADO
+  PRESTADO
+  DEVUELTO
+  CANCELADO
+}
+
+model Usuario {
+  id              String         @id @default(uuid())
+  correo          String         @unique
+  nombre          String
+  celular         String
+  rol             Rol            @default(SOLICITANTE)
+  autorizoDatosEn DateTime
+  prestamos       Prestamo[]
+  eventos         EventoPrenda[]
+  creadoEn        DateTime       @default(now())
+}
+
+model Donacion {
+  id            String   @id @default(uuid())
+  nombreDonante String
+  contacto      String?
+  prendas       Prenda[]
+  creadaEn      DateTime @default(now())
+}
+
+model Prenda {
+  id           String           @id @default(uuid())
+  nombre       String
+  tipo         TipoPrenda
+  talla        String
+  color        String
+  fotoUrl      String
+  estado       EstadoPrenda     @default(POR_REVISAR)
+  motivoRetiro String?
+  donacion     Donacion         @relation(fields: [donacionId], references: [id])
+  donacionId   String
+  prestamos    PrestamoPrenda[]
+  eventos      EventoPrenda[]
+  creadaEn     DateTime         @default(now())
+
+  @@index([estado, tipo, talla])
+}
+
+model Prestamo {
+  id              String           @id @default(uuid())
+  codigo          String           @unique
+  usuario         Usuario          @relation(fields: [usuarioId], references: [id])
+  usuarioId       String
+  fechaEntrevista DateTime         @db.Date
+  estado          EstadoPrestamo   @default(APARTADO)
+  recogerHasta    DateTime
+  venceEn         DateTime?
+  entregadoEn     DateTime?
+  devueltoEn      DateTime?
+  prendas         PrestamoPrenda[]
+  creadoEn        DateTime         @default(now())
+}
+
+model PrestamoPrenda {
+  prestamo      Prestamo  @relation(fields: [prestamoId], references: [id])
+  prestamoId    String
+  prenda        Prenda    @relation(fields: [prendaId], references: [id])
+  prendaId      String
+  devueltaEn    DateTime?
+  volvioDaniada Boolean   @default(false)
+
+  @@id([prestamoId, prendaId])
+}
+
+model EventoPrenda {
+  id        String        @id @default(uuid())
+  prenda    Prenda        @relation(fields: [prendaId], references: [id])
+  prendaId  String
+  deEstado  EstadoPrenda?
+  aEstado   EstadoPrenda
+  usuario   Usuario?      @relation(fields: [usuarioId], references: [id])
+  usuarioId String?
+  fecha     DateTime      @default(now())
+}
