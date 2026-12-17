@@ -1,69 +1,102 @@
+import { Suspense } from "react";
 import Image from "next/image";
+import Link from "next/link";
+import { getCatalogo } from "@/lib/api";
+import { Buscar, Calendario, Carrito, Casa, Corazon, Menu, Percha, Persona } from "@/components/iconos";
 
-export default function Home() {
+const FILTROS = [
+  { etiqueta: "Todas", tipo: undefined },
+  { etiqueta: "Chaquetas", tipo: "CHAQUETA" },
+  { etiqueta: "Chalecos", tipo: "CHALECO" },
+  { etiqueta: "Pantalones", tipo: "PANTALON" },
+];
+
+export default function Inicio({ searchParams }: PageProps<"/">) {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+    <>
+      <main className="app">
+        <header className="cabecera">
+          <Link href="/" className="marca"><Percha />Primera Pinta</Link>
+          <nav className="nav-escritorio" aria-label="Principal">
+            <Link href="/" aria-current="page">Inicio</Link>
+            <Link href="/reservas">Mis reservas</Link>
+            <Link href="/perfil">Perfil</Link>
+          </nav>
+          <button className="boton-icono solo-movil" aria-label="Menú"><Menu /></button>
+        </header>
+
+        <section className="hero">
+          <h1>¿Tienes entrevista?<br /><span>Te prestamos<br className="solo-movil" /> la pinta.</span></h1>
+          <p>Ropa formal y casual para que<br className="solo-movil" /> te destaques en tu entrevista.</p>
+        </section>
+
+        <Suspense fallback={<p className="aviso">Cargando el catálogo...</p>}>
+          <Catalogo searchParams={searchParams} />
+        </Suspense>
       </main>
-    </div>
+
+      <nav className="menu" aria-label="Principal">
+        <Link href="/" aria-current="page"><Casa size={24} />Inicio</Link>
+        <Link href="/reservas"><Calendario size={24} />Mis reservas</Link>
+        <Link href="/perfil"><Persona size={24} />Perfil</Link>
+      </nav>
+    </>
+  );
+}
+
+async function Catalogo({ searchParams }: { searchParams: PageProps<"/">["searchParams"] }) {
+  const sp = await searchParams;
+  const tipo = typeof sp.tipo === "string" ? sp.tipo : undefined;
+  const buscar = typeof sp.buscar === "string" ? sp.buscar.slice(0, 60) : undefined;
+  const prendas = await getCatalogo({ tipo, buscar });
+
+  return (
+    <>
+        <div className="barra-catalogo">
+      <form className="buscador" role="search" action="/">
+        <Buscar size={20} />
+        {tipo && <input type="hidden" name="tipo" value={tipo} />}
+        <input name="buscar" defaultValue={buscar} placeholder="Buscar prenda..." aria-label="Buscar prenda" maxLength={60} />
+      </form>
+
+      <nav className="filtros" aria-label="Tipo de prenda">
+        {FILTROS.map((f) => {
+          const params = new URLSearchParams();
+          if (f.tipo) params.set("tipo", f.tipo);
+          if (buscar) params.set("buscar", buscar);
+          const qs = params.toString();
+          return (
+            <Link key={f.etiqueta} href={qs ? `/?${qs}` : "/"} className="filtro"
+              aria-current={f.tipo === tipo ? "page" : undefined}>
+              {f.etiqueta}
+            </Link>
+          );
+        })}
+      </nav>
+      </div>
+
+      {prendas === null ? (
+        <p className="aviso">No pudimos cargar el catálogo. Revisa que la API esté prendida e intenta de nuevo.</p>
+      ) : prendas.length === 0 ? (
+        <p className="aviso">No encontramos prendas con ese filtro. Prueba con otra búsqueda.</p>
+      ) : (
+        <ul className="grilla" style={{ listStyle: "none", padding: 0, margin: 0 }}>
+          {prendas.map((p) => (
+            <li key={p.id} className="tarjeta">
+              <div className="tarjeta-foto">
+                <Image src={p.fotoUrl} alt={p.nombre} fill sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 260px" />
+                <button className="corazon" aria-label={`Guardar ${p.nombre.toLowerCase()}`}><Corazon size={20} /></button>
+              </div>
+              <div className="tarjeta-info">
+                <strong>{p.nombre}</strong>
+                <small>Talla {p.talla}</small>
+                <span className="disponible">Disponible</span>
+                <button className="agregar"><Carrito size={18} />Agregar</button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }
