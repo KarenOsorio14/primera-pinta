@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { getCatalogo } from "@/lib/api";
-import { Buscar, Calendario, Carrito, Casa, Corazon, Menu, Percha, Persona } from "@/components/iconos";
+import { Buscar, Calendario, Casa, Corazon, Menu, Percha, Persona } from "@/components/iconos";
+import { BarraPinta, BotonAgregar } from "@/components/pinta-ui";
 
 const FILTROS = [
   { etiqueta: "Todas", tipo: undefined },
@@ -35,6 +36,7 @@ export default function Inicio({ searchParams }: PageProps<"/">) {
         </Suspense>
       </main>
 
+      <BarraPinta />
       <nav className="menu" aria-label="Principal">
         <Link href="/" aria-current="page"><Casa size={24} />Inicio</Link>
         <Link href="/reservas"><Calendario size={24} />Mis reservas</Link>
@@ -91,7 +93,7 @@ async function Catalogo({ searchParams }: { searchParams: PageProps<"/">["search
                 <strong>{p.nombre}</strong>
                 <small>Talla {p.talla}</small>
                 <span className="disponible">Disponible</span>
-                <button className="agregar"><Carrito size={18} />Agregar</button>
+                <BotonAgregar prenda={{ id: p.id, nombre: p.nombre, talla: p.talla, fotoUrl: p.fotoUrl }} />
               </div>
             </li>
           ))}
